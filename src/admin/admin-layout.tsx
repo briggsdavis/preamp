@@ -3,8 +3,9 @@ import { api } from "@convex/_generated/api"
 import { useMutation, useQuery } from "convex/react"
 import { Plus } from "lucide-react"
 import { motion, AnimatePresence } from "motion/react"
-import { lazy, Suspense, useMemo, useState, type FormEvent } from "react"
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react"
 import { DialogProvider } from "@/admin/dialogs"
+import { Access } from "@/admin/sections/access"
 import { Announcements } from "@/admin/sections/announcements"
 import { Events } from "@/admin/sections/events"
 import { GlobalEditor } from "@/admin/sections/global-editor"
@@ -94,6 +95,7 @@ const NAV: NavGroup[] = [
 
 export function AdminLayout() {
   const { signOut } = useAuthActions()
+  const me = useQuery(api.access.me)
   const [selected, setSelected] = useState("home")
   // Dropdowns start collapsed; the admin expands what they need.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
@@ -106,9 +108,18 @@ export function AdminLayout() {
   const createMenuPage = useMutation(api.menu.createMenuPage)
   const isPageCanvas = ["page-home", "page-about", "page-cold-brew"].includes(selected)
 
+  useEffect(() => {
+    if (me === null) void signOut()
+  }, [me, signOut])
+
   const nav = useMemo(
     () =>
-      NAV.map((group) =>
+      [
+        ...NAV,
+        ...(me && me.role !== "admin"
+          ? [{ label: "Access", items: [{ id: "access", label: "Access" }] }]
+          : []),
+      ].map((group) =>
         group.label === "Menu"
           ? {
               ...group,
@@ -124,8 +135,16 @@ export function AdminLayout() {
             }
           : group,
       ),
-    [menuPages],
+    [me, menuPages],
   )
+
+  if (!me) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-espresso text-cream">
+        <p className="font-display text-2xl">Loading…</p>
+      </div>
+    )
+  }
 
   function badgeFor(label: string): number {
     if (label === "Inquiries") return inquiryCounts?.totalUnread ?? 0
@@ -430,6 +449,8 @@ function Panel({
       return <GlobalEditor />
     case "settings":
       return <SiteSettings />
+    case "access":
+      return <Access />
     default:
       if (selected.startsWith("menu-")) {
         return <MenuManager menu={selected.slice("menu-".length)} />

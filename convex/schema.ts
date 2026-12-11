@@ -54,6 +54,14 @@ export const popupPosition = v.union(
 export default defineSchema({
   ...authTables,
 
+  adminAccess: defineTable({
+    email: v.string(),
+    role: v.union(v.literal("super"), v.literal("admin")),
+    addedBy: v.string(),
+  })
+    .index("by_email", ["email"])
+    .index("by_addedBy", ["addedBy"]),
+
   // --- Site settings --------------------------------------------------------
   // Singleton row of global on/off switches the admin controls. Absent fields
   // fall back to sensible defaults at read time, so a missing row = all on.
