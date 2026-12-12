@@ -10,7 +10,7 @@ export function contactSpamScore({ firstName, lastName, email, message }: Contac
   const text = message.trim()
   let score = 0
 
-  if (/^[A-Za-z]{18,}$/.test(text)) score += 2
+  if (/^[A-Za-z]{10,}$/.test(text)) score += 2
   if ((text.slice(1).match(/[A-Z]/g)?.length ?? 0) >= 4) score += 2
   if (
     /[bcdfghjklmnpqrstvwxyz]{4,}/i.test(firstName) &&

@@ -50,6 +50,7 @@ export function Contact() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
+    const trap = String(fd.get("company_site_ref") ?? "").trim()
     setSending(true)
     setError(null)
     try {
@@ -60,6 +61,8 @@ export function Contact() {
         phone: String(fd.get("phone") ?? ""),
         topic,
         message: String(fd.get("message") ?? ""),
+        // Only sent when a bot fills the hidden field, so real submissions are unchanged.
+        ...(trap ? { trap } : {}),
       })
       setSent(true)
     } catch {
@@ -232,6 +235,19 @@ export function Contact() {
                         onSubmit={handleSubmit}
                         className="mt-5 flex flex-1 flex-col gap-3 overflow-y-auto pb-2"
                       >
+                        {/* Honeypot: hidden from people, filled in by bots. */}
+                        <div
+                          aria-hidden="true"
+                          className="absolute -left-[10000px] h-px w-px overflow-hidden"
+                        >
+                          <input
+                            type="text"
+                            name="company_site_ref"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            defaultValue=""
+                          />
+                        </div>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <input
                             required

@@ -53,8 +53,10 @@ export const submitContact = mutation({
     phone: v.string(),
     topic: contactTopic,
     message: v.string(),
+    // Hidden honeypot field: people never see it, bots fill it in.
+    trap: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, { trap, ...args }) => {
     // Email is required and must be a valid address (also enforced client-side).
     if (!isValidEmail(args.email)) {
       throw new ConvexError("A valid email address is required.")
@@ -63,7 +65,7 @@ export const submitContact = mutation({
       ...args,
       email: args.email.trim(),
     }
-    const spam = isContactSpam(submission)
+    const spam = Boolean(trap?.trim()) || isContactSpam(submission)
     const id = await ctx.db.insert("contactSubmissions", { ...submission, spam })
     if (!spam) await sendContactNotification(ctx, submission)
     return id
