@@ -4,11 +4,15 @@ import type { MutationCtx } from "./_generated/server"
 
 const resend = new Resend(components.resend, { testMode: false })
 
-function requireEnv(name: string): string {
+function readEnv(name: string): string | undefined {
   const runtime = globalThis as {
     process?: { env?: Record<string, string | undefined> }
   }
-  const value = runtime.process?.env?.[name]?.trim()
+  return runtime.process?.env?.[name]?.trim()
+}
+
+function requireEnv(name: string): string {
+  const value = readEnv(name)
   if (!value) throw new Error(`${name} is not set`)
   return value
 }
@@ -18,6 +22,13 @@ function emailConfig(): { from: string; to: string } {
     from: requireEnv("RESEND_FROM_EMAIL"),
     to: requireEnv("SUBMISSION_NOTIFICATION_EMAIL"),
   }
+}
+
+function sharedInquiryInboxes(): string[] {
+  return (readEnv("INQUIRY_SHARED_INBOXES") ?? "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean)
 }
 
 function escapeHtml(value: string): string {
@@ -74,6 +85,7 @@ export async function sendContactNotification(
 
   await resend.sendEmail(ctx, {
     ...config,
+    to: [config.to, ...sharedInquiryInboxes()],
     replyTo: [submission.email],
     subject: `New inquiry from ${name}`,
     text: [
